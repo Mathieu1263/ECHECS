@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Échecs — Jouer en ligne et entre amis</title>
+<style>
+:root{
+  --bg:#21201d;--panel:#272522;--card:#302e2b;--card2:#3a3835;
+  --text:#ecebe9;--muted:#a09d99;--line:#3d3b38;
+  --green:#81b64c;--green-d:#61962f;--teal:#26c2a3;
+  --light-sq:#ebecd0;--dark-sq:#739552;
+  --lastmove:rgba(155,199,0,.42);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  background:radial-gradient(1200px 800px at 50% -10%,#2c2a26 0%,var(--bg) 60%);
+  color:var(--text);min-height:100vh;
+}
+button{font-family:inherit;cursor:pointer;border:none}
+.hidden{display:none !important}
+
+/* ============ ACCUEIL ============ */
+#screen-home{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.home-grid{display:flex;gap:48px;align-items:center;max-width:1080px;width:100%;flex-wrap:wrap;justify-content:center}
+.home-left{flex:1;min-width:300px;max-width:460px}
+.home-logo{font-size:44px;font-weight:800;letter-spacing:-1px;margin-bottom:8px}
+.home-logo span{color:var(--green)}
+.home-sub{color:var(--muted);font-size:17px;margin-bottom:28px;line-height:1.5}
+.home-features{display:flex;flex-direction:column;gap:12px}
+.feat{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.feat .fi{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.feat b{display:block;font-size:15px}
+.feat small{color:var(--muted)}
+.home-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;width:400px;max-width:100%;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.home-card h2{font-size:22px;margin-bottom:18px;text-align:center}
+.tabs{display:flex;background:var(--card);border-radius:10px;padding:4px;margin-bottom:20px}
+.tabs button{flex:1;background:transparent;color:var(--muted);padding:10px 6px;border-radius:8px;font-size:14px;font-weight:600;transition:.15s}
+.tabs button.active{background:var(--card2);color:var(--text)}
+.tabpane{display:none}
+.tabpane.active{display:block}
+.opt-label{font-size:13px;color:var(--muted);margin:14px 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1;min-width:64px;background:var(--card);color:var(--muted);border:1px solid var(--line);padding:9px 6px;border-radius:8px;font-size:13px;font-weight:600;transition:.12s}
+.seg button.active{background:var(--card2);color:var(--text);border-color:#565450}
+.seg button.active.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn{width:100%;padding:15px;border-radius:10px;font-size:17px;font-weight:700;transition:.15s}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-d)}
+.btn-green:hover{filter:brightness(1.07)}
+.btn-green:active{transform:translateY(2px);box-shadow:0 2px 0 var(--green-d)}
+.btn-gray{background:var(--card2);color:var(--text)}
+.btn-gray:hover{filter:brightness(1.15)}
+.btn-blue{background:#6c9ec7;color:#fff}
+.mt{margin-top:16px}
+.join-row{display:flex;gap:8px}
+.join-row input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:12px;font-size:18px;text-align:center;letter-spacing:6px;text-transform:uppercase;font-weight:700;outline:none}
+.join-row input:focus{border-color:var(--green)}
+.online-choice{display:flex;gap:8px;margin-bottom:8px}
+.online-choice .btn{font-size:15px;padding:12px}
+.back-link{background:none;color:var(--muted);font-size:14px;margin-top:12px;width:100%;padding:8px}
+.back-link:hover{color:var(--text)}
+.or-sep{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:14px 0}
+.or-sep::before,.or-sep::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ============ PARTIE / ANALYSE ============ */
+.screen-game{display:flex;align-items:center;justify-content:center;gap:26px;padding:20px;min-height:100vh}
+.board-col{display:flex;flex-direction:column;gap:10px}
+.board-frame{position:relative;width:min(78vh,660px,94vw);aspect-ratio:1;border-radius:6px;overflow:hidden;box-shadow:0 16px 44px rgba(0,0,0,.5)}
+#board{position:absolute;inset:0;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr)}
+.sq{position:relative}
+.sq.light{background:var(--light-sq)}
+.sq.dark{background:var(--dark-sq)}
+.sq .hl{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .1s}
+.sq.last .hl{opacity:1;background:var(--lastmove)}
+.sq.sel .hl{opacity:1;background:rgba(155,199,0,.5)}
+.sq.check .hl{opacity:1;background:radial-gradient(circle at 50% 50%,rgba(255,60,40,.9) 0%,rgba(231,0,0,.65) 28%,rgba(169,0,0,0) 72%)}
+.sq.hint::after{content:"";position:absolute;left:50%;top:50%;width:30%;height:30%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(0,0,0,.16)}
+.sq.hintcap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:5px solid rgba(0,0,0,.15);width:auto;height:auto;transform:none;left:auto;top:auto}
+.bestarrow{position:absolute;inset:0;pointer-events:none;z-index:6}
+
+#pieces{position:absolute;inset:0;pointer-events:none;z-index:4}
+.piece{position:absolute;width:12.5%;height:12.5%;left:0;top:0;
+  transition:transform .32s cubic-bezier(.22,.9,.3,1.02);will-change:transform;z-index:2}
+.piece svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.piece.grab{transition:none;z-index:10;transform-origin:center}
+.piece.grab svg{filter:drop-shadow(0 8px 8px rgba(0,0,0,.5))}
+.piece.gone{opacity:0;transition:opacity .22s}
+#clicklayer{position:absolute;inset:0;z-index:5;touch-action:none}
+#clicklayer .csq{position:absolute;width:12.5%;height:12.5%}
+
+.player-row{display:flex;align-items:center;gap:10px;padding:8px 4px}
+.avatar{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:#fff;flex-shrink:0}
+.av-w{background:#dcdcdb;color:#4a4a4a}
+.av-b{background:#565352}
+.av-g{background:var(--green)}
+.pname{font-weight:700;font-size:15px}
+.psub{color:var(--muted);font-size:12px}
+.captured{display:flex;flex-wrap:wrap;align-items:center;margin-top:2px;min-height:16px}
+.captured svg{width:17px;height:17px;margin-left:-5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.capdiff{color:var(--muted);font-size:12px;margin-left:5px;font-weight:600}
+.clock{margin-left:auto;background:var(--card);border-radius:8px;padding:8px 12px;font-size:20px;font-weight:700;font-family:"Consolas","Menlo",monospace;color:var(--muted);min-width:92px;text-align:center;transition:.15s}
+.clock.active{background:#fff;color:#21201d}
+.clock.low{color:#fa412d;background:rgba(250,65,45,.15)}
+.clock.active.low{background:#fa412d;color:#fff}
+
+.panel{width:min(360px,32vw);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;height:min(78vh,660px)}
+.movelist{flex:1;overflow-y:auto;padding:6px;font-size:15px}
+.movelist::-webkit-scrollbar{width:8px}
+.movelist::-webkit-scrollbar-thumb{background:var(--card2);border-radius:4px}
+.mrow{display:grid;grid-template-columns:34px 1fr 1fr;align-items:center;border-radius:6px}
+.mrow:nth-child(odd){background:rgba(255,255,255,.025)}
+.mnum{color:var(--muted);text-align:center;font-size:13px;padding:6px 0}
+.mcell{padding:7px 10px;border-radius:6px;font-weight:600;display:flex;align-items:center;gap:7px;cursor:default;transition:background .12s}
+.mcell.clickable{cursor:pointer}
+.mcell:hover{background:rgba(255,255,255,.05)}
+.mcell.current{background:var(--green);color:#fff}
+.mempty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px;line-height:1.6}
+.micon{width:19px;height:19px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0}
+.micon svg{width:12px;height:12px}
+.micon.icon-best svg{fill:#fff}
+
+.move-badge{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;background:rgba(20,20,18,.92);border:1px solid var(--line);border-radius:30px;padding:7px 16px 7px 9px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.move-badge.show{opacity:1}
+.move-badge .micon{width:24px;height:24px;font-size:13px}
+
+.panel-actions{display:flex;border-top:1px solid var(--line)}
+.panel-actions button{flex:1;background:transparent;color:var(--muted);padding:11px 0;font-size:17px;display:flex;align-items:center;justify-content:center;gap:7px;transition:.12s;border-right:1px solid var(--line)}
+.panel-actions button:last-child{border-right:none}
+.panel-actions button:hover{background:var(--card);color:var(--text)}
+.panel-actions button svg{width:18px;height:18px;fill:currentColor}
+.panel-actions .danger:hover{color:#fa412d}
+
+/* Analyse */
+.evalbar{width:26px;height:min(78vh,660px);border-radius:6px;overflow:hidden;background:#404040;position:relative;flex-shrink:0}
+.evalfill{position:absolute;left:0;right:0;bottom:0;background:#f0f0f0;transition:height .5s ease;height:50%}
+.evalnum{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:10px;font-weight:800;color:#404040;z-index:2}
+.analysis-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.analysis-head .title{font-weight:700;font-size:15px}
+.analysis-head button{background:var(--card2);color:var(--text);border-radius:8px;padding:8px 14px;font-weight:600;font-size:13px}
+.nav-row{display:flex;border-top:1px solid var(--line)}
+.nav-row button{flex:1;background:transparent;color:var(--text);padding:12px 0;font-size:16px;transition:.12s;border-right:1px solid var(--line)}
+.nav-row button:last-child{border-right:none}
+.nav-row button:hover{background:var(--card)}
+.graph-wrap{padding:10px 12px 14px}
+canvas#evalgraph{width:100%;height:90px;display:block;background:var(--card);border-radius:8px}
+.rev-summary{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 12px}
+.rev-chip{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--muted)}
+.rev-chip b{color:var(--text)}
+
+/* Overlay attente */
+.wait-overlay{position:absolute;inset:0;z-index:30;background:rgba(25,24,22,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px}
+.wait-overlay .code{font-size:44px;font-weight:800;letter-spacing:10px;color:var(--green)}
+.spinner{width:38px;height:38px;border:4px solid var(--card2);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Promotion */
+.promo-pop{position:absolute;z-index:25;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);overflow:hidden;display:flex;flex-direction:column}
+.promo-pop button{width:64px;height:64px;padding:4px;background:#fff;transition:.1s}
+.promo-pop button:hover{background:#d6e8c8}
+.promo-pop svg{width:100%;height:100%}
+
+/* Modales */
+#modal-root{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+#modal-root.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(420px,92vw);text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.6);animation:pop .18s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.modal h3{font-size:21px;margin-bottom:10px}
+.modal .res{font-size:26px;font-weight:800;margin-bottom:6px}
+.modal p{color:var(--muted);font-size:14px;line-height:1.55;margin-bottom:20px}
+.modal .btn{margin-top:10px}
+.modal .micon{width:30px;height:30px;font-size:15px;margin:0 auto 10px}
+
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);z-index:120;background:#111;color:#fff;padding:12px 22px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:900px){
+  .screen-game{flex-direction:column;padding:10px}
+  .board-frame{width:min(96vw,72vh)}
+  .panel{width:min(96vw,560px);height:300px}
+  .evalbar{width:16px;height:300px}
+  .home-grid{gap:24px}
+}
+</style>
+</head>
+<body>
+
+<section id="screen-home">
+  <div class="home-grid">
+    <div class="home-left">
+      <div class="home-logo">Échecs<span>Duo</span></div>
+      <div class="home-sub">Jouez aux échecs en ligne, entre amis sur le même écran ou contre l'ordinateur. Avec classement des coups et analyse complète de la partie.</div>
+      <div class="home-features">
+        <div class="feat"><div class="fi" style="background:#26c2a3">!!</div><div><b>Coups notés comme sur chess.com</b><small>Brilliant, Excellent, Imprécision, Grosse erreur…</small></div></div>
+        <div class="feat"><div class="fi" style="background:#6c9ec7">🔗</div><div><b>Jouer en ligne</b><small>Créez un code et partagez-le à votre adversaire</small></div></div>
+        <div class="feat"><div class="fi" style="background:#81b64c">👥</div><div><b>Même appareil</b><small>Deux joueurs, un seul écran, échiquier qui pivote</small></div></div>
+      </div>
+    </div>
+    <div class="home-card">
+      <h2>Nouvelle partie</h2>
+      <div class="tabs">
+        <button id="tab-online" class="active">En ligne</button>
+        <button id="tab-ai">Ordinateur</button>
+        <button id="tab-local">Amis</button>
+      </div>
+
+      <div class="tabpane active" id="pane-online">
+        <div class="online-choice">
+          <button class="btn btn-green" id="btn-create">Créer une partie</button>
+          <button class="btn btn-blue" id="btn-join-show">Rejoindre</button>
+        </div>
+        <div id="online-create" class="hidden">
+          <div class="opt-label">Cadence</div><div class="seg" id="tc-online"></div>
+          <div class="opt-label">Vos couleurs</div><div class="seg" id="color-online"></div>
+          <button class="btn btn-green mt" id="btn-create-go">Créer</button>
+        </div>
+        <div id="online-join" class="hidden">
+          <div class="or-sep">Code de la partie</div>
+          <div class="join-row"><input id="join-code" maxlength="4" placeholder="ABCD" autocomplete="off"></div>
+          <button class="btn btn-blue mt" id="btn-join-go">Rejoindre la partie</button>
+        </div>
+      </div>
+
+      <div class="tabpane" id="pane-ai">
+        <div class="opt-label">Niveau</div><div class="seg" id="ai-level"></div>
+        <div class="opt-label">Cadence</div><div class="seg" id="tc-ai"></div>
+        <div class="opt-label">Vos couleurs</div><div class="seg" id="color-ai"></div>
+      </div>
+
+      <div class="tabpane" id="pane-local">
+        <div class="opt-label">Cadence</div><div class="seg" id="tc-local"></div>
+        <div class="opt-label">Échiquier</div><div class="seg" id="flip-local"></div>
+      </div>
+
+      <button class="btn btn-green mt" id="btn-play">Jouer</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-game" class="screen-game hidden">
+  <div class="board-col">
+    <div class="board-frame" id="board-frame">
+      <div id="board"></div>
+      <div id="pieces"></div>
+      <div id="clicklayer"></div>
+      <svg class="bestarrow hidden" id="bestarrow" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div class="wait-overlay hidden" id="wait-overlay">
+        <div class="spinner"></div>
+        <div style="font-size:18px;font-weight:700">En attente d'un adversaire…</div>
+        <div style="color:var(--muted);font-size:14px">Partagez ce code :</div>
+        <div class="code" id="room-code">----</div>
+        <button class="btn btn-gray" style="width:auto;padding:10px 24px" id="btn-cancel-wait">Annuler</button>
+      </div>
+      <div class="move-badge" id="move-badge"><span class="micon" id="badge-icon">!</span><span id="badge-label"></span></div>
+    </div>
+  </div>
+
+  <aside class="panel" id="panel-game">
+    <div class="player-row" id="row-top">
+      <div class="avatar av-b" id="top-av">N</div>
+      <div>
+        <div class="pname" id="top-name">Adversaire</div>
+        <div class="captured" id="top-captured"></div>
+      </div>
+      <div class="clock" id="top-clock">10:00</div>
+    </div>
+    <div class="movelist" id="movelist"></div>
+    <div class="player-row" id="row-bottom">
+      <div class="avatar av-w" id="bottom-av">V</div>
+      <div>
+        <div class="pname" id="bottom-name">Vous</div>
+        <div class="captured" id="bottom-captured"></div>
+      </div>
+      <div class="clock" id="bottom-clock">10:00</div>
+    </div>
+    <div class="panel-actions">
+      <button id="btn-flip" title="Retourner l'échiquier"><svg viewBox="0 0 24 24"><path d="M12 4V1L8 5l4 4V6a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>Retourner</button>
+      <button id="btn-draw" title="Proposer nulle"><svg viewBox="0 0 24 24"><path d="M11 17h2v-1h1c1.1 0 2-.9 2-2v-2c0-1.1-.9-2-2-2h-4V8h6V6h-3V5h-2v1h-1c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h4v2H7v2h3v1z"/></svg>Nulle</button>
+      <button id="btn-resign" title="Abandonner" class="danger"><svg viewBox="0 0 24 24"><path d="M6 7h2v10H6zm3.6 0h2v10h-2zM13 7h2v10h-2zm3.4 0H18v10h-1.6z"/></svg>Abandon</button>
+    </div>
+  </aside>
+</section>
+
+<section id="screen-analysis" class="screen-game hidden">
+  <div class="evalbar"><div class="evalfill" id="evalfill"></div><div class="evalnum" id="evalnum"></div></div>
+  <div class="board-col">
+    <div class="board-frame" id="board-frame-an">
+      <div id="board-an"></div>
+      <div id="pieces-an"></div>
+      <div id="clicklayer-an"></div>
+      <svg class="bestarrow" id="bestarrow-an" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div class="move-badge" id="badge-an"><span class="micon" id="badge-an-icon">!</span><span id="badge-an-label"></span></div>
+    </div>
+  </div>
+  <aside class="panel" id="panel-an">
+    <div class="analysis-head">
+      <button id="btn-an-back">← Nouvelle partie</button>
+      <div class="title" id="an-title">Analyse de la partie</div>
+    </div>
+    <div class="movelist" id="movelist-an"></div>
+    <div class="rev-summary" id="rev-summary"></div>
+    <div class="graph-wrap"><canvas id="evalgraph" width="600" height="90"></canvas></div>
+    <div class="nav-row">
+      <button id="nav-first">⏮</button>
+      <button id="nav-prev">◀</button>
+      <button id="nav-next">▶</button>
+      <button id="nav-last">⏭</button>
+    </div>
+  </aside>
+</section>
+
+<div id="modal-root"></div>
+<div id="toast"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/*__PIECE_SYMBOLS__*/
+</script>
+<script>
+/*__CHESS_JS__*/
+</script>
+<script>
+/*__ENGINE_JS__*/
+</script>
+<script>
+/*__APP_JS__*/
+</script>
+</body>
+</html>
