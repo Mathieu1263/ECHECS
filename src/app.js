@@ -109,20 +109,23 @@ class Board {
       if (p) desired.set(sq, this.pieceId(p));
     }
     const occupied = new Set(desired.keys());
-    const used = new Set();
+    const usedEls = new Set();
+    const next = new Map();
     for (const [sq, id] of desired) {
-      const existing = this.pieceEls.get(sq);
-      if (existing && existing.dataset.pid === id) { used.add(sq); existing.classList.remove('grab'); continue; }
-      let donor = null, donorSq = null;
+      const el = this.pieceEls.get(sq);
+      if (el && el.dataset.pid === id) { usedEls.add(el); next.set(sq, el); el.classList.remove('grab'); }
+    }
+    for (const [sq, id] of desired) {
+      if (next.has(sq)) continue;
+      let donor = null;
       for (const [osq, oel] of this.pieceEls) {
-        if (used.has(osq) || occupied.has(osq)) continue;
-        if (oel.dataset.pid === id) { donor = oel; donorSq = osq; break; }
+        if (usedEls.has(oel) || occupied.has(osq)) continue;
+        if (oel.dataset.pid === id) { donor = oel; break; }
       }
       const [x, y] = this.dispXY(sq);
       if (donor) {
-        this.pieceEls.delete(donorSq);
-        this.pieceEls.set(sq, donor);
-        used.add(sq);
+        usedEls.add(donor);
+        next.set(sq, donor);
         donor.classList.remove('grab');
         donor.classList.remove('gone');
         if (!animate) donor.style.transition = 'none';
@@ -137,18 +140,18 @@ class Board {
         el.style.transform = `translate(${x * 100}%,${y * 100}%)`;
         if (!animate) requestAnimationFrame(() => el.style.transition = '');
         this.piecesEl.appendChild(el);
-        used.add(sq);
-        this.pieceEls.set(sq, el);
+        usedEls.add(el);
+        next.set(sq, el);
       }
     }
-    for (const [sq, el] of [...this.pieceEls]) {
-      if (!desired.has(sq)) {
-        this.pieceEls.delete(sq);
+    for (const el of this.piecesEl.querySelectorAll('.piece')) {
+      if (!usedEls.has(el)) {
         el.classList.remove('grab');
         el.classList.add('gone');
-        setTimeout(() => el.remove(), 240);
+        setTimeout(() => el.remove(), 260);
       }
     }
+    this.pieceEls = next;
   }
   clearMarks() {
     for (const el of Object.values(this.squares)) {
